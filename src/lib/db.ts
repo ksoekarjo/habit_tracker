@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CheckIn, Habit, Identity, MetaEntry, ScorecardItem } from './types';
+import type { CheckIn, Habit, Identity, MetaEntry, ScorecardItem, Task } from './types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Habit as stored by schema version 1, which had separate time and location fields. */
 type HabitV1 = Omit<Habit, 'intention'> & { intentionTime?: string; intentionLocation?: string };
@@ -20,6 +20,7 @@ export class HabitDB extends Dexie {
   checkIns!: EntityTable<CheckIn, 'id'>;
   scorecard!: EntityTable<ScorecardItem, 'id'>;
   meta!: EntityTable<MetaEntry, 'key'>;
+  tasks!: EntityTable<Task, 'id'>;
 
   constructor(name = 'habit-tracker') {
     super(name);
@@ -41,6 +42,8 @@ export class HabitDB extends Dexie {
             ref.value = migrateHabitV1(h);
           }),
       );
+    // v3: one-off tasks (D-40). New table only; existing data is unchanged.
+    this.version(3).stores({ ...stores, tasks: 'id, identityId, habitId' });
   }
 }
 
@@ -61,6 +64,8 @@ export interface BackupFile {
   identities: Identity[];
   checkIns: CheckIn[];
   scorecard: ScorecardItem[];
+  /** Since schema version 3. */
+  tasks: Task[];
 }
 
 export async function exportData(db: HabitDB): Promise<BackupFile> {
@@ -72,6 +77,7 @@ export async function exportData(db: HabitDB): Promise<BackupFile> {
     identities: await db.identities.toArray(),
     checkIns: await db.checkIns.toArray(),
     scorecard: await db.scorecard.toArray(),
+    tasks: await db.tasks.toArray(),
   };
 }
 
@@ -89,17 +95,20 @@ export function parseBackup(text: string): BackupFile {
   for (const key of ['habits', 'identities', 'checkIns', 'scorecard'] as const) {
     if (!Array.isArray(d[key])) throw new Error(`Backup is missing "${key}".`);
   }
-  return d as BackupFile;
+  if (d.schemaVersion >= 3 && !Array.isArray(d.tasks)) throw new Error('Backup is missing "tasks".');
+  // Backups from before tasks existed simply have none.
+  return { ...d, tasks: d.tasks ?? [] } as BackupFile;
 }
 
 /** Replaces all habit data with the backup. Meta (e.g. last export date) is kept. */
 export async function importData(db: HabitDB, backup: BackupFile): Promise<void> {
-  await db.transaction('rw', [db.habits, db.identities, db.checkIns, db.scorecard], async () => {
-    await Promise.all([db.habits.clear(), db.identities.clear(), db.checkIns.clear(), db.scorecard.clear()]);
+  await db.transaction('rw', [db.habits, db.identities, db.checkIns, db.scorecard, db.tasks], async () => {
+    await Promise.all([db.habits.clear(), db.identities.clear(), db.checkIns.clear(), db.scorecard.clear(), db.tasks.clear()]);
     const habits = backup.schemaVersion < 2 ? (backup.habits as HabitV1[]).map(migrateHabitV1) : backup.habits;
     await db.habits.bulkAdd(habits);
     await db.identities.bulkAdd(backup.identities);
     await db.checkIns.bulkAdd(backup.checkIns);
     await db.scorecard.bulkAdd(backup.scorecard);
+    await db.tasks.bulkAdd(backup.tasks);
   });
 }

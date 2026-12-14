@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { app, setCheckIn } from '../lib/store.svelte';
+  import { app, dismissWeeklyPlanning, setCheckIn } from '../lib/store.svelte';
+  import { isOpen, showWeeklyPlanning, tasksForDay } from '../lib/tasks';
+  import TaskRow from '../components/TaskRow.svelte';
   import { addDays, formatDay } from '../lib/dates';
   import { daySuccess, doneInWeek, isDone, isScheduled, missedBefore, periods, streaks } from '../lib/logic';
   import { cueText } from '../lib/text';
@@ -33,6 +35,11 @@
   );
   const doneCount = $derived(rows.filter((r) => r.ok).length);
 
+  // Tasks (D-43, D-44): planned for today or carried over, plus done today; a past day shows what was done.
+  const dayTasks = $derived(tasksForDay(app.tasks, date, app.today));
+  const openTasks = $derived(app.tasks.filter(isOpen).length);
+  const planningPrompt = $derived(isToday && showWeeklyPlanning(app.tasks, app.today, app.meta.planningDismissedOn));
+
   /** Spoken label for a row's main area, which opens the day editor. */
   function rowLabel(r: (typeof rows)[number]): string {
     const parts = [r.h.name];
@@ -65,6 +72,17 @@
   <div class="banner row" style="margin-top: 12px">
     <span class="spacer">Your data only lives on this device. Time for a backup.</span>
     <button onclick={() => go('/settings')}>Back up</button>
+  </div>
+{/if}
+
+{#if planningPrompt}
+  <div class="banner plan" style="margin-top: 12px">
+    <p><strong>Plan your week.</strong> Pick one or two tasks for the coming days — important things rarely feel urgent.</p>
+    <div class="row">
+      <span class="spacer"></span>
+      <button class="link" onclick={dismissWeeklyPlanning}>Not now</button>
+      <button class="primary" onclick={() => go('/tasks')}>Plan tasks</button>
+    </div>
   </div>
 {/if}
 
@@ -138,12 +156,26 @@
   </ul>
 {/if}
 
+{#if dayTasks.length}
+  <h2>{isToday ? 'Today’s tasks' : 'Tasks done'}</h2>
+  <ul class="list">
+    {#each dayTasks as t (t.id)}<TaskRow task={t} doneDate={date} context="today" />{/each}
+  </ul>
+{:else if isToday && openTasks > 0}
+  <p class="small muted tasks-hint">
+    No task planned for today. <button class="link small" onclick={() => go('/tasks')}>Pick one?</button>
+  </p>
+{/if}
+
 {#if editing}
   <DayEditor habit={editing} {date} onclose={() => (editing = null)} showOpenLink />
 {/if}
 
 <style>
   header .title { text-align: center; }
+  .plan { border-color: var(--accent); background: var(--accent-soft); }
+  .plan p { margin: 0 0 6px; }
+  .tasks-hint { margin-top: 20px; }
   header h1 { margin: 0; }
   .progress { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 16px; }
   .bar { height: 100%; background: var(--accent); transition: width 0.25s; }

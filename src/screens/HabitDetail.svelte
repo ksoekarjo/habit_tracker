@@ -5,6 +5,8 @@
   import { formatDay } from '../lib/dates';
   import { back, go } from '../lib/router.svelte';
   import MonthGrid from '../components/MonthGrid.svelte';
+  import TaskRow from '../components/TaskRow.svelte';
+  import { byCreated, isOpen } from '../lib/tasks';
   import DayEditor from '../components/DayEditor.svelte';
   import type { DateStr } from '../lib/types';
 
@@ -29,6 +31,12 @@
     };
   });
   const identity = $derived(app.identities.find((i) => i.id === habit?.identityId));
+  // Tasks that support this habit (D-41), open ones first.
+  const linkedTasks = $derived(
+    app.tasks
+      .filter((t) => t.habitId === id)
+      .sort((a, b) => Number(!isOpen(a)) - Number(!isOpen(b)) || byCreated(a, b)),
+  );
   const notes = $derived(
     habit
       ? [...app.cis(habit.id).values()]
@@ -121,6 +129,18 @@
     </p>
   {/if}
 
+  <h2>Tasks</h2>
+  {#if linkedTasks.length}
+    <ul class="tasks">
+      {#each linkedTasks as t (t.id)}<TaskRow task={t} doneDate={app.today} context="list" />{/each}
+    </ul>
+  {:else}
+    <p class="muted small">
+      One-off steps that help this habit, like {habit.kind === 'build' ? 'buying the gear or setting up your space' : 'removing a trigger'}.
+    </p>
+  {/if}
+  <button onclick={() => go(`/task/new/habit/${habit.id}`)}>+ Add task</button>
+
   {#if notes.length}
     <h2>Recent notes</h2>
     <ul class="notes">
@@ -148,6 +168,7 @@
   .stats b { font-size: 1.5rem; }
   .stats span { font-size: 0.8rem; color: var(--muted); }
   .notes { list-style: none; padding: 0; }
+  .tasks { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
   .notes li { border-bottom: 1px solid var(--line); padding: 6px 0; }
   .notes p { margin: 2px 0 4px; white-space: pre-wrap; }
 </style>

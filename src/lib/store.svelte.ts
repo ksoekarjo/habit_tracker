@@ -1,6 +1,6 @@
 import { HabitDB, checkInId, exportData, importData, uid, type BackupFile } from './db';
 import { daysBetween, todayStr } from './dates';
-import type { CheckIn, CheckInStatus, DateStr, Habit, Identity, ScorecardItem } from './types';
+import type { CheckIn, CheckInStatus, DateStr, Habit, Identity, ScorecardItem, Task } from './types';
 import type { CheckInMap } from './logic';
 
 export const BACKUP_REMINDER_DAYS = 14;
@@ -15,6 +15,7 @@ class AppState {
   checkIns = $state<CheckIn[]>([]);
   scorecard = $state<ScorecardItem[]>([]);
   meta = $state<Record<string, string>>({});
+  tasks = $state<Task[]>([]);
 
   activeHabits = $derived(this.habits.filter((h) => !h.archived).sort((a, b) => a.order - b.order));
   archivedHabits = $derived(this.habits.filter((h) => h.archived));
@@ -44,18 +45,20 @@ class AppState {
 export const app = new AppState();
 
 async function refresh() {
-  const [habits, identities, checkIns, scorecard, meta] = await Promise.all([
+  const [habits, identities, checkIns, scorecard, meta, tasks] = await Promise.all([
     db.habits.toArray(),
     db.identities.toArray(),
     db.checkIns.toArray(),
     db.scorecard.orderBy('order').toArray(),
     db.meta.toArray(),
+    db.tasks.toArray(),
   ]);
   app.habits = habits;
   app.identities = identities;
   app.checkIns = checkIns;
   app.scorecard = scorecard;
   app.meta = Object.fromEntries(meta.map((m) => [m.key, m.value]));
+  app.tasks = tasks;
 }
 
 export async function init() {
@@ -100,8 +103,9 @@ export async function saveHabit(h: Habit) {
 }
 
 export async function deleteHabit(id: string) {
-  await db.transaction('rw', [db.habits, db.checkIns], async () => {
+  await db.transaction('rw', [db.habits, db.checkIns, db.tasks], async () => {
     await db.habits.delete(id);
+    await db.tasks.where('habitId').equals(id).modify({ habitId: null });
     await db.checkIns.where('habitId').equals(id).delete();
     // Unlink habits stacked on this one, keeping the anchor as text.
     const name = app.habits.find((h) => h.id === id)?.name ?? '';
@@ -150,10 +154,57 @@ export async function saveIdentity(statement: string, id?: string): Promise<stri
 }
 
 export async function deleteIdentity(id: string) {
-  await db.transaction('rw', [db.identities, db.habits], async () => {
+  await db.transaction('rw', [db.identities, db.habits, db.tasks], async () => {
     await db.identities.delete(id);
+    await db.tasks.where('identityId').equals(id).modify({ identityId: null });
     await db.habits.filter((h) => h.identityId === id).modify({ identityId: null });
   });
+  await refresh();
+}
+
+// ---- Tasks ----
+
+export function newTask(preset: Partial<Task> = {}): Task {
+  return {
+    id: uid(),
+    title: '',
+    identityId: null,
+    habitId: null,
+    intention: '',
+    firstStep: '',
+    note: '',
+    plannedFor: null,
+    doneAt: null,
+    createdAt: new Date().toISOString(),
+    ...preset,
+  };
+}
+
+export async function saveTask(t: Task) {
+  await db.tasks.put($state.snapshot(t));
+  await refresh();
+}
+
+export async function deleteTask(id: string) {
+  await db.tasks.delete(id);
+  await refresh();
+}
+
+/** Mark done on `date`, or reopen with null. The plan date is kept. */
+export async function setTaskDone(id: string, date: DateStr | null) {
+  await db.tasks.update(id, { doneAt: date });
+  await refresh();
+}
+
+/** Plan for a day, or unplan with null (D-43). */
+export async function planTask(id: string, date: DateStr | null) {
+  await db.tasks.update(id, { plannedFor: date });
+  await refresh();
+}
+
+/** Hide the weekly planning prompt for the rest of today. */
+export async function dismissWeeklyPlanning() {
+  await db.meta.put({ key: 'planningDismissedOn', value: app.today });
   await refresh();
 }
 

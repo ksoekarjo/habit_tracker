@@ -73,3 +73,23 @@ export interface MetaEntry {
   key: string;
   value: string;
 }
+
+/** One-off task (D-40): happens once, has no deadline, can be planned for a day. */
+export interface Task {
+  id: string;
+  title: string;
+  /** Optional identity this task is a vote for (D-41, D-45). */
+  identityId: string | null;
+  /** Optional habit this task supports, e.g. a setup step for its four laws (D-41). */
+  habitId: string | null;
+  /** Free-text when and where: "I will [title] [intention]." (D-46) */
+  intention: string;
+  /** Two-minute first step that makes starting easy (D-46). */
+  firstStep: string;
+  note: string;
+  /** Day you plan to do it; null = not planned. Shown on Today from that day until done (D-43, D-44). */
+  plannedFor: DateStr | null;
+  /** Day it was done; null = open. */
+  doneAt: DateStr | null;
+  createdAt: string;
+}

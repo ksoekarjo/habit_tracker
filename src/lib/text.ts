@@ -1,4 +1,4 @@
-import type { Habit } from './types';
+import type { Habit, Task } from './types';
 
 /** Lowercase the first letter for use mid-sentence, unless it looks like an acronym or name. */
 function mid(s: string): string {
@@ -22,9 +22,18 @@ export function cueText(h: Habit, habits: Habit[]): string {
 
 /** "I will [habit] [intention]." The intention text is used exactly as written. */
 export function intentionSentence(h: Habit): string | null {
-  const when = h.intention.trim().replace(/[.!]+$/, '');
+  return willSentence(h.name, h.intention);
+}
+
+/** "I will [task] [intention]." for a task's when and where (D-46). */
+export function taskIntentionSentence(t: Task): string | null {
+  return willSentence(t.title, t.intention);
+}
+
+function willSentence(what: string, intention: string): string | null {
+  const when = intention.trim().replace(/[.!]+$/, '');
   if (!when) return null;
-  return `I will ${mid(h.name)} ${mid(when)}.`;
+  return `I will ${mid(what)} ${mid(when)}.`;
 }
 
 export function stackSentence(h: Habit, habits: Habit[]): string | null {

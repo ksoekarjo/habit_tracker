@@ -5,6 +5,9 @@ export type Route =
   | { name: 'edit'; id: string | null }
   | { name: 'identities' }
   | { name: 'scorecard' }
+  | { name: 'tasks' }
+  /** id null = new task; habitId presets the linked habit (e.g. "add task" from a habit page). */
+  | { name: 'taskEdit'; id: string | null; habitId: string | null }
   | { name: 'settings' };
 
 function parse(hash: string): Route {
@@ -22,6 +25,12 @@ function parse(hash: string): Route {
       return { name: 'identities' };
     case 'scorecard':
       return { name: 'scorecard' };
+    case 'tasks':
+      return { name: 'tasks' };
+    case 'task':
+      if (parts[1] === 'new') return { name: 'taskEdit', id: null, habitId: parts[2] === 'habit' ? (parts[3] ?? null) : null };
+      if (parts[1]) return { name: 'taskEdit', id: parts[1], habitId: null };
+      return { name: 'tasks' };
     case 'settings':
       return { name: 'settings' };
     default:

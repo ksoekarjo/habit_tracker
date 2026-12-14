@@ -9,6 +9,8 @@
   import Identities from './screens/Identities.svelte';
   import Scorecard from './screens/Scorecard.svelte';
   import Settings from './screens/Settings.svelte';
+  import Tasks from './screens/Tasks.svelte';
+  import TaskForm from './screens/TaskForm.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
 
   let failed = $state('');
@@ -18,9 +20,9 @@
 
   const tabs = [
     { path: '/', label: 'Today', match: ['today'] },
-    { path: '/habits', label: 'Habits', match: ['habits', 'habit', 'edit'] },
+    { path: '/habits', label: 'Habits', match: ['habits', 'habit', 'edit', 'scorecard'] },
+    { path: '/tasks', label: 'Tasks', match: ['tasks', 'taskEdit'] },
     { path: '/identities', label: 'Identity', match: ['identities'] },
-    { path: '/scorecard', label: 'Scorecard', match: ['scorecard'] },
     { path: '/settings', label: 'Settings', match: ['settings'] },
   ];
   const r = $derived(router.route);
@@ -45,6 +47,10 @@
     <Identities />
   {:else if r.name === 'scorecard'}
     <Scorecard />
+  {:else if r.name === 'tasks'}
+    <Tasks />
+  {:else if r.name === 'taskEdit'}
+    {#key `${r.id}|${r.habitId}`}<TaskForm id={r.id} habitId={r.habitId} />{/key}
   {:else if r.name === 'settings'}
     <Settings />
   {/if}

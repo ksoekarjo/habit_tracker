@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { back } from '../lib/router.svelte';
   import { addScorecardItem, app, deleteScorecardItem, moveScorecardItem, saveScorecardItem } from '../lib/store.svelte';
   import type { Rating, ScorecardItem } from '../lib/types';
 
@@ -29,7 +30,10 @@
   }
 </script>
 
-<h1>Habits Scorecard</h1>
+<header class="row">
+  <button class="icon" onclick={() => back('/habits')} aria-label="Back">←</button>
+  <h1 class="spacer">Habits Scorecard</h1>
+</header>
 <p class="muted">
   List what you do on a normal day, in order. Rate each item: does it help you become who you want to be (+), hurt
   (−), or neither (=)? This is for awareness only — nothing needs to change yet.
@@ -74,6 +78,7 @@
 </form>
 
 <style>
+  header h1 { margin: 0; }
   .list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .list .card { padding: 6px 6px 6px 10px; gap: 6px; }
   .text { border: none; padding: 6px 2px; flex: 1; min-width: 0; background: transparent; }

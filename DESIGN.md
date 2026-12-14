@@ -71,6 +71,32 @@ _Last updated: 2026-12-14_
 | D-34 | **Settings**: export/import, manage/archive habits. | |
 | D-35 | **Implementation intention is one free-text field** ("when and where"). The sentence is "I will [habit] [text]." with nothing added, e.g. "at 21:30 in bed" or "right after brushing my teeth, in the bathroom". Existing habits and v1 backups are converted to "at [time] in [location]". | Separate "at"/"in" fields were too restrictive (user feedback). |
 
+### Tasks (v2)
+
+One-off, important-but-not-urgent tasks next to habits (design session 2026-12-14). Status: **built** (2026-12-14).
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-40 | Add **one-off tasks** (option A of three considered: identity tasks / habit-setup tasks only / full to-do app). A task happens once; anything that repeats is a habit. No recurrence, priorities, projects or streaks. | Keeps the app focused on habits; avoids growing into a to-do app. |
+| D-41 | A task links **optionally to one identity** (expected for almost all tasks) and **optionally to one habit** (e.g. a setup step for its four laws). | Habit-setup is common but not the only kind of task. |
+| D-42 | **No deadlines or reminders.** Tasks are for important-but-not-urgent work; deadline-driven tasks stay elsewhere. | User handles deadlines well; the struggle is starting non-urgent work. Fits D-07. |
+| D-43 | **Planned, not due**: you pick a task for a day (today or a coming day). **Today shows only tasks planned for today**, never the full list. | No backlog guilt on the main screen. |
+| D-44 | An unfinished planned task **stays on Today** (rolls over) until done or unplanned. | The commitment doesn't silently disappear. |
+| D-45 | Completing a task is **one identity vote** for its identity, on the day it was done. | "Every action is a vote" applies to one-off actions too. |
+| D-46 | Task aids: optional **when and where** (free text, like D-35), optional **two-minute first step** (shown on Today), a **waiting-too-long nudge** for open tasks not planned for a while, and a **weekly planning prompt** on Today. | Implementation intentions and the two-minute rule target procrastination. |
+| D-47 | **Done tasks are kept as history**, listed per identity (collapsed), and can be deleted. | Shows the votes you've cast. |
+| D-48 | The **Scorecard tab is replaced by a Tasks tab** listing open tasks grouped by identity (plus "No identity"). The Scorecard stays, but moves out of the bottom bar. | Tasks are used daily; the Scorecard is an occasional exercise. |
+
+Task details (defaults confirmed 2026-12-14):
+- The Scorecard moves to a link on the Habits screen ("Habits Scorecard"), since it is about your current habits.
+- Waiting-too-long nudge after **21 days** open without being planned.
+- Weekly planning prompt shows on Today on **Sundays** while no tasks are planned for the coming week; it can be dismissed for that week.
+- Tasks on Today appear in their own "Today's tasks" section below the habits; the habit progress bar stays habits-only.
+- Viewing a past day on Today shows the tasks done that day.
+- A habit's detail page lists its linked tasks.
+- Data: a new `tasks` table in database schema v3 (see §5); backups include tasks.
+- Built details: tasks are listed oldest first (no manual order). Ticking a task on a past day marks it done on that day. Deleting a habit or identity keeps its tasks and unlinks them. "Not now" on the planning prompt hides it for the rest of that Sunday.
+
 ## 3. Assumptions (defaults, change if wrong)
 
 - A day runs from midnight to midnight in local time.
@@ -99,17 +125,21 @@ Habit       { id, name, kind: build|break, identityId|null, frequency: {type: da
               laws: {obvious, attractive, easy, satisfying}, startDate, order, archived, createdAt }
 CheckIn     { id = "habitId|date", habitId, date (YYYY-MM-DD), status: done|twoMinute|slip|null (null = note only), note }
 ScorecardItem { id, order, text, rating: + | - | = }
-Meta        { key, value }   — keys: firstUseAt, lastExportAt
+Task        { id, title, identityId|null, habitId|null, intention, firstStep, note,
+              plannedFor: date|null, doneAt: date|null, createdAt }
+Meta        { key, value }   — keys: firstUseAt, lastExportAt, planningDismissedOn
 ```
 
-Break-habit days with no `slip` record count as avoided (D-21). Backup files are JSON with `app: "habit-tracker"` and `schemaVersion` (currently 2; version 1 files are migrated on import).
+Break-habit days with no `slip` record count as avoided (D-21). Backup files are JSON with `app: "habit-tracker"` and `schemaVersion` (currently 3; version 1 files are migrated on import, and files before version 3 have no tasks).
 
 ## 6. Code map
 
 - `src/lib/logic.ts`: schedules, streaks, never-miss-twice, completion rate, votes (pure; tested in `logic.test.ts`)
+- `src/lib/tasks.ts`: which tasks show on a day, waiting nudge, weekly planning prompt, task votes (pure; tested in `tasks.test.ts`)
 - `src/lib/db.ts`: Dexie schema, export/import (tested in `db.test.ts`)
 - `src/lib/store.svelte.ts`: app state and all write actions
-- `src/screens/*`: Today, Habits, HabitDetail, HabitForm, Identities, Scorecard, Settings
+- `src/screens/*`: Today, Habits, HabitDetail, HabitForm, Tasks, TaskForm, Identities, Scorecard, Settings
+- `src/components/TaskRow.svelte`, `PlanPicker.svelte`: task row (Today, Tasks, habit page) and the plan-a-day dialog
 - `.github/workflows/deploy.yml`: test, build and deploy to GitHub Pages on push to `main`
 
 ## 7. Change log
@@ -121,3 +151,5 @@ Break-habit days with no `slip` record count as avoided (D-21). Backup files are
 - 2026-12-14: Pre-publish review fixes: back navigation after create/delete and from deep links, GitHub Actions bumped, X/week never-miss-twice clarified in D-25, D-09 added, clearer backup error.
 - 2026-12-14: Never-miss-twice banner wording now fits repeated misses (and suggests the two-minute version); screen-reader labels on the Today screen.
 - 2026-12-14: D-35: time and location merged into one free-text intention field (database schema v2, with migration).
+- 2026-12-14: Design session 2: one-off identity tasks agreed as D-40 to D-48, defaults confirmed (not built yet).
+- 2026-12-14: Tasks built (D-40 to D-48): Tasks tab replaces Scorecard tab, Scorecard linked from Habits, database schema v3.

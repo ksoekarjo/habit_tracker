@@ -41,10 +41,16 @@
   <p class="small muted">Use ▲▼ to set the order on the Today screen. Archived habits are in Settings.</p>
 {/if}
 
+<button class="card scorecard-link" onclick={() => go('/scorecard')}>
+  <strong>Habits Scorecard</strong>
+  <span class="small muted">List your daily routine and rate each habit +, − or = to become aware of it.</span>
+</button>
+
 <style>
   .list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .body { flex: 1; text-align: left; background: none; border: none; padding: 2px 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .name { font-weight: 600; }
   .order { display: flex; flex-direction: column; }
   .order .icon { font-size: 0.8rem; padding: 4px 8px; }
+  .scorecard-link { width: 100%; margin-top: 20px; text-align: left; display: flex; flex-direction: column; gap: 2px; }
 </style>
