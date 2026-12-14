@@ -54,3 +54,21 @@ export const LAW_LABELS = {
     satisfying: ['Make it unsatisfying', 'What makes slipping costly? e.g. an accountability partner'],
   },
 } as const;
+
+/** "Never miss twice" banner text (D-25), for `missed` periods in a row before today. */
+export function missedMessage(h: Habit, missed: number): string {
+  const weekly = h.frequency.type === 'perWeek';
+  if (h.kind === 'break') {
+    return missed === 1
+      ? 'You slipped last time. Slipping once is an accident — don’t let it happen twice.'
+      : `You’ve slipped ${missed} days in a row. Today is a fresh start: make the cue invisible and the habit difficult.`;
+  }
+  if (missed === 1) {
+    return weekly
+      ? 'You missed last week’s target. Missing once is an accident — never miss twice.'
+      : 'You missed last time. Missing once is an accident — never miss twice.';
+  }
+  const unit = weekly ? 'weeks' : 'times';
+  const small = h.twoMinute.trim() ? ` Even the two-minute version (“${h.twoMinute.trim()}”) counts.` : '';
+  return `You’ve missed ${missed} ${unit} in a row. Forget the streak — just show up today.${small}`;
+}

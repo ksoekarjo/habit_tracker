@@ -33,6 +33,18 @@
   );
   const doneCount = $derived(rows.filter((r) => r.ok).length);
 
+  /** Spoken label for a row's main area, which opens the day editor. */
+  function rowLabel(r: (typeof rows)[number]): string {
+    const parts = [r.h.name];
+    if (r.h.kind === 'break') parts.push(r.ok ? 'avoided so far' : 'slipped');
+    else if (r.cue) parts.push(r.cue);
+    if (r.missed > 0) parts.push(r.missed === 1 ? 'missed last time, never miss twice' : `missed ${r.missed} times in a row`);
+    if (r.week) parts.push(`${r.week.done} of ${r.week.target} this week`);
+    if (r.ci?.status === 'twoMinute') parts.push('two-minute version done');
+    if (r.ci?.note) parts.push('has a note');
+    return `${parts.join(', ')}. Opens status and note.`;
+  }
+
   function toggle(h: Habit) {
     const ci = app.cis(h.id).get(date);
     if (h.kind === 'build') setCheckIn(h.id, date, isDone(ci) ? null : 'done');
@@ -87,7 +99,7 @@
           {#if r.h.kind === 'build'}{r.ok ? '✓' : ''}{:else}{r.ok ? '✓' : '✕'}{/if}
         </button>
 
-        <button class="body" onclick={() => (editing = r.h)}>
+        <button class="body" onclick={() => (editing = r.h)} aria-label={rowLabel(r)}>
           <span class="name">{r.h.name}</span>
           {#if r.h.kind === 'break'}
             <span class="small" class:bad={!r.ok}>{r.ok ? 'Avoided so far · tap ✓ if you slipped' : 'Slipped · tap to undo'}</span>
@@ -108,10 +120,17 @@
 
         <div class="side">
           {#if r.streak.current > 0}
-            <span class="streak" title="Current streak">🔥 {r.streak.current}<small>{r.streak.unit === 'weeks' ? 'w' : 'd'}</small></span>
+            <span class="streak" role="img" aria-label={`Current streak: ${r.streak.current} ${r.streak.unit}`} title="Current streak"
+              >🔥 {r.streak.current}<small>{r.streak.unit === 'weeks' ? 'w' : 'd'}</small></span
+            >
           {/if}
           {#if r.h.kind === 'build' && !r.ok && r.h.twoMinute}
-            <button class="mini" onclick={() => setCheckIn(r.h.id, date, 'twoMinute')} title={r.h.twoMinute}>2 min</button>
+            <button
+              class="mini"
+              onclick={() => setCheckIn(r.h.id, date, 'twoMinute')}
+              title={r.h.twoMinute}
+              aria-label={`${r.h.name}: mark two-minute version done (${r.h.twoMinute})`}>2 min</button
+            >
           {/if}
         </div>
       </li>

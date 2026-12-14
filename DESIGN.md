@@ -118,3 +118,4 @@ Break-habit days with no `slip` record count as avoided (D-21). Backup files are
 - 2026-12-14: v1 built. D-05 confirmed; D-26 to D-29 added.
 - 2026-12-14: Node 18 → 26; tooling upgraded. D-05 superseded by D-08.
 - 2026-12-14: Pre-publish review fixes: back navigation after create/delete and from deep links, GitHub Actions bumped, X/week never-miss-twice clarified in D-25, D-09 added, clearer backup error.
+- 2026-12-14: Never-miss-twice banner wording now fits repeated misses (and suggests the two-minute version); screen-reader labels on the Today screen.

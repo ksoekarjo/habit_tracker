@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/store.svelte';
   import { completionRate, frequencyLabel, missedBefore, periods, streaks, votes } from '../lib/logic';
-  import { bundleSentence, intentionSentence, LAW_LABELS, stackSentence } from '../lib/text';
+  import { bundleSentence, intentionSentence, LAW_LABELS, missedMessage, stackSentence } from '../lib/text';
   import { formatDay } from '../lib/dates';
   import { back, go } from '../lib/router.svelte';
   import MonthGrid from '../components/MonthGrid.svelte';
@@ -77,7 +77,7 @@
   {/if}
 
   {#if stats.missed > 0}
-    <p class="banner">You missed last time. Missing once is an accident — never miss twice.</p>
+    <p class="banner">{missedMessage(habit, stats.missed)}</p>
   {/if}
 
   <div class="stats">
