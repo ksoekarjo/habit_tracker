@@ -1,7 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { CheckIn, Habit, Identity, MetaEntry, ScorecardItem } from './types';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+/** Habit as stored by schema version 1, which had separate time and location fields. */
+type HabitV1 = Omit<Habit, 'intention'> & { intentionTime?: string; intentionLocation?: string };
+
+/** v1 → v2: merge time and location into one free-text intention, worded as v1 displayed it. */
+export function migrateHabitV1(old: HabitV1): Habit {
+  const { intentionTime = '', intentionLocation = '', ...rest } = old;
+  const t = intentionTime.trim();
+  const l = intentionLocation.trim();
+  return { ...rest, intention: [t && `at ${t}`, l && `in ${l}`].filter(Boolean).join(' ') };
+}
 
 export class HabitDB extends Dexie {
   habits!: EntityTable<Habit, 'id'>;
@@ -12,13 +23,24 @@ export class HabitDB extends Dexie {
 
   constructor(name = 'habit-tracker') {
     super(name);
-    this.version(SCHEMA_VERSION).stores({
+    const stores = {
       habits: 'id, order',
       identities: 'id',
       checkIns: 'id, habitId, date',
       scorecard: 'id, order',
       meta: 'key',
-    });
+    };
+    this.version(1).stores(stores);
+    this.version(2)
+      .stores(stores)
+      .upgrade((tx) =>
+        tx
+          .table('habits')
+          .toCollection()
+          .modify((h, ref) => {
+            ref.value = migrateHabitV1(h);
+          }),
+      );
   }
 }
 
@@ -74,7 +96,8 @@ export function parseBackup(text: string): BackupFile {
 export async function importData(db: HabitDB, backup: BackupFile): Promise<void> {
   await db.transaction('rw', [db.habits, db.identities, db.checkIns, db.scorecard], async () => {
     await Promise.all([db.habits.clear(), db.identities.clear(), db.checkIns.clear(), db.scorecard.clear()]);
-    await db.habits.bulkAdd(backup.habits);
+    const habits = backup.schemaVersion < 2 ? (backup.habits as HabitV1[]).map(migrateHabitV1) : backup.habits;
+    await db.habits.bulkAdd(habits);
     await db.identities.bulkAdd(backup.identities);
     await db.checkIns.bulkAdd(backup.checkIns);
     await db.scorecard.bulkAdd(backup.scorecard);

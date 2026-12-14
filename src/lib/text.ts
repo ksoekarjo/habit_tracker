@@ -11,21 +11,20 @@ export function stackAnchor(h: Habit, habits: Habit[]): string {
   return h.stackAfterText.trim();
 }
 
-/** Short cue shown on the Today screen: "After coffee · 7:00 · kitchen". */
+/** Short cue shown on the Today screen: "After coffee · at 7:00 in the kitchen". */
 export function cueText(h: Habit, habits: Habit[]): string {
   const parts: string[] = [];
   const anchor = stackAnchor(h, habits);
   if (anchor) parts.push(`After ${anchor}`);
-  if (h.intentionTime.trim()) parts.push(h.intentionTime.trim());
-  if (h.intentionLocation.trim()) parts.push(h.intentionLocation.trim());
+  if (h.intention.trim()) parts.push(h.intention.trim());
   return parts.join(' · ');
 }
 
+/** "I will [habit] [intention]." The intention text is used exactly as written. */
 export function intentionSentence(h: Habit): string | null {
-  const t = h.intentionTime.trim();
-  const l = h.intentionLocation.trim();
-  if (!t && !l) return null;
-  return `I will ${mid(h.name)}${t ? ` at ${t}` : ''}${l ? ` in ${l}` : ''}.`;
+  const when = h.intention.trim().replace(/[.!]+$/, '');
+  if (!when) return null;
+  return `I will ${mid(h.name)} ${mid(when)}.`;
 }
 
 export function stackSentence(h: Habit, habits: Habit[]): string | null {

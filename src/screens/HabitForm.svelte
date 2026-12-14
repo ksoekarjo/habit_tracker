@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { app, deleteHabit, newHabit, saveHabit, saveIdentity } from '../lib/store.svelte';
-  import { LAW_LABELS } from '../lib/text';
+  import { intentionSentence, LAW_LABELS } from '../lib/text';
   import { WEEKDAY_SHORT } from '../lib/dates';
   import { back, go } from '../lib/router.svelte';
   import type { Frequency, Habit } from '../lib/types';
@@ -59,7 +59,7 @@
       if (stackChoice !== '__text') h.stackAfterText = '';
     } else {
       // Cues, stacking, two-minute and bundling describe doing a habit; not used for break habits.
-      Object.assign(h, { intentionTime: '', intentionLocation: '', stackAfterHabitId: null, stackAfterText: '', twoMinute: '', temptationBundle: '' });
+      Object.assign(h, { intention: '', stackAfterHabitId: null, stackAfterText: '', twoMinute: '', temptationBundle: '' });
     }
 
     await saveHabit(h);
@@ -146,11 +146,13 @@
   {#if h.kind === 'build'}
     <fieldset class="card stack">
       <legend>Make it obvious: when and where</legend>
-      <p class="hint">“I will [habit] at [time] in [location].”</p>
-      <div class="row">
-        <label class="spacer">At <input bind:value={h.intentionTime} placeholder="e.g. 7:00, after lunch" /></label>
-        <label class="spacer">In <input bind:value={h.intentionLocation} placeholder="e.g. the kitchen" /></label>
-      </div>
+      <label>
+        Implementation intention <span class="hint">— “I will [habit] …”</span>
+        <input bind:value={h.intention} placeholder="e.g. at 21:30 in bed, or after lunch at my desk" />
+      </label>
+      {#if h.intention.trim() && h.name.trim()}
+        <p class="hint preview">{intentionSentence(h)}</p>
+      {/if}
       <label>
         Habit stack <span class="hint">— “After [current habit], I will [this habit].”</span>
         <select bind:value={stackChoice}>
@@ -217,5 +219,5 @@
   .seg button.on, .days button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
   .days button { padding: 8px 0; font-size: 0.85rem; }
-  .row label { font-weight: 600; }
+  .preview { margin: -4px 0 0; font-style: italic; }
 </style>

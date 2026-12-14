@@ -24,9 +24,9 @@ export interface Habit {
   kind: HabitKind;
   identityId: string | null;
   frequency: Frequency;
-  /** Implementation intention: "I will [name] at [time] in [location]." */
-  intentionTime: string;
-  intentionLocation: string;
+  /** Implementation intention, free text: "I will [name] [intention]."
+   *  e.g. "at 21:30 in bed" or "after lunch, at my desk". Nothing is added to it. */
+  intention: string;
   /** Habit stacking: "After [anchor], I will [name]." Anchor is a habit or free text. */
   stackAfterHabitId: string | null;
   stackAfterText: string;

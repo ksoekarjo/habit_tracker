@@ -35,7 +35,7 @@ _Last updated: 2026-12-14_
 |----|----------|-----------|
 | D-10 | Two habit kinds: **build** (good) and **break** (bad). No quantity habits (e.g. "20 pages") in v1. | User choice |
 | D-11 | Frequencies: **daily**, **specific weekdays** (e.g. Mon/Wed/Fri), **X times per week**. No multiple-times-per-day. | User choice |
-| D-12 | Each habit has optional Atomic Habits fields: **implementation intention** ("I will [behaviour] at [time] in [location]"), **habit stack** ("After [current habit], I will [new habit]"; the anchor can be another tracked habit or free text), **two-minute version**, **temptation bundle** ("After [need], I will [want]"). | User choice |
+| D-12 | Each habit has optional Atomic Habits fields: **implementation intention** (~~separate time and location~~ one free-text field, see D-35), **habit stack** ("After [current habit], I will [new habit]"; the anchor can be another tracked habit or free text), **two-minute version**, **temptation bundle** ("After [need], I will [want]"). | User choice |
 | D-13 | **Identities**: "I am the type of person who…" statements. Each habit belongs to zero or one identity, and each completion is shown as a "vote" for that identity. | Identity-based habits are central to the book |
 | D-14 | **Four Laws notes** per habit: make it obvious / attractive / easy / satisfying. For break habits, the inverted forms: invisible / unattractive / difficult / unsatisfying. | User choice |
 | D-15 | Doing only the **two-minute version counts as fully done** (keeps the streak). | "Showing up" matters most in the book |
@@ -69,6 +69,7 @@ _Last updated: 2026-12-14_
 | D-32 | **Identities**: list of identity statements with their vote counts. | |
 | D-33 | **Habit Scorecard**: a separate awareness exercise. List your current daily routine and mark each item +, − or =. It is not tracked daily. | User choice |
 | D-34 | **Settings**: export/import, manage/archive habits. | |
+| D-35 | **Implementation intention is one free-text field** ("when and where"). The sentence is "I will [habit] [text]." with nothing added, e.g. "at 21:30 in bed" or "right after brushing my teeth, in the bathroom". Existing habits and v1 backups are converted to "at [time] in [location]". | Separate "at"/"in" fields were too restrictive (user feedback). |
 
 ## 3. Assumptions (defaults, change if wrong)
 
@@ -94,14 +95,14 @@ _Last updated: 2026-12-14_
 ```
 Identity    { id, statement, createdAt }
 Habit       { id, name, kind: build|break, identityId|null, frequency: {type: daily} | {type: weekdays, days[0=Mon..6]} | {type: perWeek, times},
-              intentionTime, intentionLocation, stackAfterHabitId|null, stackAfterText, twoMinute, temptationBundle,
+              intention, stackAfterHabitId|null, stackAfterText, twoMinute, temptationBundle,
               laws: {obvious, attractive, easy, satisfying}, startDate, order, archived, createdAt }
 CheckIn     { id = "habitId|date", habitId, date (YYYY-MM-DD), status: done|twoMinute|slip|null (null = note only), note }
 ScorecardItem { id, order, text, rating: + | - | = }
 Meta        { key, value }   — keys: firstUseAt, lastExportAt
 ```
 
-Break-habit days with no `slip` record count as avoided (D-21). Backup files are JSON with `app: "habit-tracker"` and `schemaVersion`.
+Break-habit days with no `slip` record count as avoided (D-21). Backup files are JSON with `app: "habit-tracker"` and `schemaVersion` (currently 2; version 1 files are migrated on import).
 
 ## 6. Code map
 
@@ -119,3 +120,4 @@ Break-habit days with no `slip` record count as avoided (D-21). Backup files are
 - 2026-12-14: Node 18 → 26; tooling upgraded. D-05 superseded by D-08.
 - 2026-12-14: Pre-publish review fixes: back navigation after create/delete and from deep links, GitHub Actions bumped, X/week never-miss-twice clarified in D-25, D-09 added, clearer backup error.
 - 2026-12-14: Never-miss-twice banner wording now fits repeated misses (and suggests the two-minute version); screen-reader labels on the Today screen.
+- 2026-12-14: D-35: time and location merged into one free-text intention field (database schema v2, with migration).
