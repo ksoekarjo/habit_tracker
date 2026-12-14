@@ -1,0 +1,118 @@
+# Habit Tracker — Design Decisions
+
+A living record of requirements and design decisions. Update it as decisions change.
+Each decision has an ID (D-xx) so it can be referenced later. When a decision changes,
+strike it through (~~like this~~), add the new decision with a new ID, and note it in
+the change log.
+
+_Last updated: 2026-12-14_
+
+## 1. Context & goals
+
+- Personal habit tracker for a single user.
+- Based on the methods from *Atomic Habits* (James Clear).
+- Must work on an Android phone. Linux laptop is nice to have, but not if it adds a lot of complexity.
+
+## 2. Decisions
+
+### Platform & infrastructure
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-01 | Single user, personal use only. No accounts or login. | Initial brief |
+| D-02 | Build as a **Progressive Web App (PWA)**: installable on the Android home screen, works offline. | One codebase. Also opens in a browser on Linux, so the laptop costs nothing extra. |
+| D-03 | **Phone only, no sync.** Data is stored locally on the device (IndexedDB). The laptop can open the app but has its own separate data. | Avoids a backend. Sync can be added later (see open questions). |
+| D-04 | **Hosted on GitHub Pages** (static, HTTPS). Only the app code is public; habit data never leaves the phone. | Free, and HTTPS is required for PWA install. |
+| ~~D-05~~ | ~~Svelte 5 + TypeScript + Vite 6 … pinned to versions that run on Node 18.~~ Superseded by D-08. | |
+| D-08 | **Tech stack**: Svelte 5 + TypeScript 6 + Vite 8, IndexedDB via Dexie 4, vite-plugin-pwa 2 for offline/install, Vitest 5 for unit tests. Node ≥ 22.12; laptop and CI use Node 26 LTS (NodeSource apt repo). | Node upgraded from apt's 18 on 2026-12-14; current tooling, no build workarounds. TypeScript 7 waits on svelte-check support (needs 7.1+). |
+| D-06 | **Backup: manual JSON export/import**, plus a gentle in-app reminder if there has been no export for 14 days. | Browser storage can be wiped. Export/import also lets data be moved to the laptop by hand. |
+| D-07 | **No reminders/notifications.** Cues come from habit stacking and implementation intentions. | Reliable scheduled notifications need a push server, which conflicts with D-03. |
+
+### Habit model
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-10 | Two habit kinds: **build** (good) and **break** (bad). No quantity habits (e.g. "20 pages") in v1. | User choice |
+| D-11 | Frequencies: **daily**, **specific weekdays** (e.g. Mon/Wed/Fri), **X times per week**. No multiple-times-per-day. | User choice |
+| D-12 | Each habit has optional Atomic Habits fields: **implementation intention** ("I will [behaviour] at [time] in [location]"), **habit stack** ("After [current habit], I will [new habit]"; the anchor can be another tracked habit or free text), **two-minute version**, **temptation bundle** ("After [need], I will [want]"). | User choice |
+| D-13 | **Identities**: "I am the type of person who…" statements. Each habit belongs to zero or one identity, and each completion is shown as a "vote" for that identity. | Identity-based habits are central to the book |
+| D-14 | **Four Laws notes** per habit: make it obvious / attractive / easy / satisfying. For break habits, the inverted forms: invisible / unattractive / difficult / unsatisfying. | User choice |
+| D-15 | Doing only the **two-minute version counts as fully done** (keeps the streak). | "Showing up" matters most in the book |
+
+### Tracking
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-20 | Build habits: tap to mark **done** for a day. | |
+| D-21 | Break habits: a day counts as **avoided** by default; you can **log a slip**, with an optional note on the trigger. Streak = consecutive days without a slip. | User chose "both" |
+| D-22 | **Any past day can be edited** from the calendar grid. | Fixing forgotten check-ins |
+| D-23 | An optional **note per check-in** (what went well or what got in the way). | User choice |
+| D-24 | **Streaks count scheduled periods**: weekday habits count scheduled days in a row (rest days don't break it). X/week habits count weeks in a row where the target was met. | User choice |
+| D-25 | **Never miss twice**: if the last scheduled occurrence was missed, the habit is highlighted today with a "never miss twice" prompt. A single miss is framed as normal, not failure. | User choice |
+
+### Implementation details (v1)
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-26 | Break habits have no implementation intention, habit stack, two-minute version or temptation bundle. Only name, identity, schedule (daily or weekdays, not X/week) and the inverted Four Laws. | Those fields describe *doing* a habit. |
+| D-27 | Past days are edited from the habit's calendar, and on Today with ‹ › day navigation. Days before the habit's **start date** can't be edited; move the start date earlier to fill in older days. | Keeps streak maths clear. |
+| D-28 | X/week habits: a partial first week (started mid-week) is neither a success nor a miss. | Fairness. |
+| D-29 | Identity votes: build = each day done (even off-schedule); break = each scheduled day without a slip. | Every action is a vote. |
+
+### Screens
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D-30 | **Today** (main screen): checklist of habits scheduled today, with "never miss twice" highlights and a progress indicator for X/week habits. | |
+| D-31 | **Habit detail**: chain/calendar grid ("don't break the chain"), current and best streak, 30-day completion %, the Atomic Habits fields, and Four Laws notes. | |
+| D-32 | **Identities**: list of identity statements with their vote counts. | |
+| D-33 | **Habit Scorecard**: a separate awareness exercise. List your current daily routine and mark each item +, − or =. It is not tracked daily. | User choice |
+| D-34 | **Settings**: export/import, manage/archive habits. | |
+
+## 3. Assumptions (defaults, change if wrong)
+
+- A day runs from midnight to midnight in local time.
+- Weeks start on Monday (affects X/week habits).
+- Habits can be **archived** (hidden but history kept) as well as deleted.
+- On the Today screen, habits are shown in an order you set by hand.
+- Mobile-first layout; on the laptop it simply renders wider.
+- Light and dark mode follow the system setting.
+
+## 4. Open questions / possible later work
+
+- Sync between phone and laptop (would reverse D-03). The simplest later option is file-based sync or a hosted backend.
+- Quantity habits (e.g. pages, minutes); reconsider after v1.
+- Reminders, if habit stacking alone turns out not to be enough.
+- Habit contract (the book's accountability tool). Not requested for v1.
+- Visual style / colour preferences (v1: green accent, follows system light/dark).
+- Android back button closes the app's dialogs? (v1: it navigates back instead.)
+- `npm audit`: 4 moderate warnings in glob/minimatch, used only by the service-worker generator at build time on our own file patterns. Recheck when vite-plugin-pwa/workbox update.
+
+## 5. Data model (as built, `src/lib/types.ts`)
+
+```
+Identity    { id, statement, createdAt }
+Habit       { id, name, kind: build|break, identityId|null, frequency: {type: daily} | {type: weekdays, days[0=Mon..6]} | {type: perWeek, times},
+              intentionTime, intentionLocation, stackAfterHabitId|null, stackAfterText, twoMinute, temptationBundle,
+              laws: {obvious, attractive, easy, satisfying}, startDate, order, archived, createdAt }
+CheckIn     { id = "habitId|date", habitId, date (YYYY-MM-DD), status: done|twoMinute|slip|null (null = note only), note }
+ScorecardItem { id, order, text, rating: + | - | = }
+Meta        { key, value }   — keys: firstUseAt, lastExportAt
+```
+
+Break-habit days with no `slip` record count as avoided (D-21). Backup files are JSON with `app: "habit-tracker"` and `schemaVersion`.
+
+## 6. Code map
+
+- `src/lib/logic.ts`: schedules, streaks, never-miss-twice, completion rate, votes (pure; tested in `logic.test.ts`)
+- `src/lib/db.ts`: Dexie schema, export/import (tested in `db.test.ts`)
+- `src/lib/store.svelte.ts`: app state and all write actions
+- `src/screens/*`: Today, Habits, HabitDetail, HabitForm, Identities, Scorecard, Settings
+- `.github/workflows/deploy.yml`: test, build and deploy to GitHub Pages on push to `main`
+
+## 7. Change log
+
+- 2026-12-14: File created from the initial brief.
+- 2026-12-14: Design session 1: platform, sync, habit model, Atomic Habits features, tracking, screens, hosting, backup.
+- 2026-12-14: v1 built. D-05 confirmed; D-26 to D-29 added.
+- 2026-12-14: Node 18 → 26; tooling upgraded. D-05 superseded by D-08.
