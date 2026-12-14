@@ -31,6 +31,13 @@
     await setCheckIn(habit.id, date, status, note);
     onclose();
   }
+
+  function openHabit() {
+    // Read the id first: closing clears the parent's `habit`, and props are live.
+    const id = habit.id;
+    onclose();
+    go(`/habit/${id}`);
+  }
 </script>
 
 <Modal title={`${habit.name} · ${formatDay(date)}`} {onclose}>
@@ -57,7 +64,7 @@
 
   <div class="row actions">
     {#if showOpenLink}
-      <button class="link" onclick={() => { onclose(); go(`/habit/${habit.id}`); }}>Open habit →</button>
+      <button class="link" onclick={openHabit}>Open habit →</button>
     {/if}
     <span class="spacer"></span>
     <button onclick={onclose}>Cancel</button>
