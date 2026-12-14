@@ -9,6 +9,7 @@
   import Identities from './screens/Identities.svelte';
   import Scorecard from './screens/Scorecard.svelte';
   import Settings from './screens/Settings.svelte';
+  import UpdateBanner from './components/UpdateBanner.svelte';
 
   let failed = $state('');
   onMount(() => {
@@ -24,6 +25,8 @@
   ];
   const r = $derived(router.route);
 </script>
+
+<UpdateBanner />
 
 <main>
   {#if failed}

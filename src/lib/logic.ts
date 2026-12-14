@@ -102,13 +102,15 @@ export function streaks(h: Habit, ps: Period[]): Streaks {
  * current one, while the current one is still open. 0 means no warning.
  * Only applies when the current period is today (or this week).
  */
-export function missedBefore(h: Habit, ps: Period[], today: DateStr): number {
+export function missedBefore(h: Habit, ps: Period[], today: DateStr, cis: CheckInMap): number {
   if (ps.length < 2) return 0;
   const cur = ps[ps.length - 1];
   const isCurrent = h.frequency.type === 'perWeek' ? cur.start === weekStart(today) : cur.start === today;
   if (!isCurrent) return 0;
   // Build habits: still to do. Break habits: not slipped (yet) today.
   if (cur.result === 'fail' || (h.kind === 'build' && cur.result !== 'pending')) return 0;
+  // X/week: the week can still be open after you showed up today; that's enough for today.
+  if (h.kind === 'build' && isDone(cis.get(today))) return 0;
   let n = 0;
   for (let i = ps.length - 2; i >= 0; i--) {
     if (ps[i].result === 'skip') continue;

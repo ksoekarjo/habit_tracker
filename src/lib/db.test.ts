@@ -23,6 +23,7 @@ describe('backup', () => {
   it('rejects files that are not backups', () => {
     expect(() => parseBackup('nope')).toThrow(/not valid JSON/);
     expect(() => parseBackup('{"app":"other"}')).toThrow(/not a habit tracker backup/);
+    expect(() => parseBackup('{"app":"habit-tracker"}')).toThrow(/damaged/);
     expect(() => parseBackup('{"app":"habit-tracker","schemaVersion":99}')).toThrow(/newer version/);
   });
 });

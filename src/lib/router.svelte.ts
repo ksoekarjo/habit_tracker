@@ -31,17 +31,36 @@ function parse(hash: string): Route {
 
 export const router = $state({ route: parse(location.hash) });
 
-window.addEventListener('hashchange', () => {
-  router.route = parse(location.hash);
+function sync() {
+  const next = parse(location.hash);
+  if (JSON.stringify(next) === JSON.stringify(router.route)) return;
+  router.route = next;
   window.scrollTo(0, 0);
-});
-
-export function go(path: string) {
-  location.hash = path;
 }
 
-/** Use the browser history when possible, so Android's back button stays consistent. */
+// Tab links change the hash (hashchange); go()/back() use the History API (popstate).
+window.addEventListener('hashchange', sync);
+window.addEventListener('popstate', sync);
+
+/** Marks history entries created by go(), so back() knows the previous entry is in the app. */
+const IN_APP = { habitTracker: true };
+
+/**
+ * Navigate within the app. Use `replace` after an action that makes the current screen
+ * meaningless to return to (e.g. after creating or deleting a habit).
+ */
+export function go(path: string, { replace = false } = {}) {
+  const url = `#${path}`;
+  if (replace) history.replaceState(history.state, '', url);
+  else history.pushState(IN_APP, '', url);
+  sync();
+}
+
+/**
+ * Return to the previous screen if it is part of the app; otherwise (opened from a link or
+ * bookmark) go to `fallback` without leaving the app.
+ */
 export function back(fallback: string) {
-  if (history.length > 1) history.back();
-  else go(fallback);
+  if (history.state?.habitTracker) history.back();
+  else go(fallback, { replace: true });
 }

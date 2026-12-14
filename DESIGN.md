@@ -25,6 +25,7 @@ _Last updated: 2026-12-14_
 | D-04 | **Hosted on GitHub Pages** (static, HTTPS). Only the app code is public; habit data never leaves the phone. | Free, and HTTPS is required for PWA install. |
 | ~~D-05~~ | ~~Svelte 5 + TypeScript + Vite 6 … pinned to versions that run on Node 18.~~ Superseded by D-08. | |
 | D-08 | **Tech stack**: Svelte 5 + TypeScript 6 + Vite 8, IndexedDB via Dexie 4, vite-plugin-pwa 2 for offline/install, Vitest 5 for unit tests. Node ≥ 22.12; laptop and CI use Node 26 LTS (NodeSource apt repo). | Node upgraded from apt's 18 on 2026-12-14; current tooling, no build workarounds. TypeScript 7 waits on svelte-check support (needs 7.1+). |
+| D-09 | **App updates ask first**: when a new version is deployed, a banner offers "Update"; the app never reloads by itself. | An automatic reload could discard a half-filled form. |
 | D-06 | **Backup: manual JSON export/import**, plus a gentle in-app reminder if there has been no export for 14 days. | Browser storage can be wiped. Export/import also lets data be moved to the laptop by hand. |
 | D-07 | **No reminders/notifications.** Cues come from habit stacking and implementation intentions. | Reliable scheduled notifications need a push server, which conflicts with D-03. |
 
@@ -48,7 +49,7 @@ _Last updated: 2026-12-14_
 | D-22 | **Any past day can be edited** from the calendar grid. | Fixing forgotten check-ins |
 | D-23 | An optional **note per check-in** (what went well or what got in the way). | User choice |
 | D-24 | **Streaks count scheduled periods**: weekday habits count scheduled days in a row (rest days don't break it). X/week habits count weeks in a row where the target was met. | User choice |
-| D-25 | **Never miss twice**: if the last scheduled occurrence was missed, the habit is highlighted today with a "never miss twice" prompt. A single miss is framed as normal, not failure. | User choice |
+| D-25 | **Never miss twice**: if the last scheduled occurrence was missed, the habit is highlighted today with a "never miss twice" prompt. A single miss is framed as normal, not failure. For X/week habits the prompt clears once you've done the habit today, even if the weekly target isn't met yet. | User choice |
 
 ### Implementation details (v1)
 
@@ -116,3 +117,4 @@ Break-habit days with no `slip` record count as avoided (D-21). Backup files are
 - 2026-12-14: Design session 1: platform, sync, habit model, Atomic Habits features, tracking, screens, hosting, backup.
 - 2026-12-14: v1 built. D-05 confirmed; D-26 to D-29 added.
 - 2026-12-14: Node 18 → 26; tooling upgraded. D-05 superseded by D-08.
+- 2026-12-14: Pre-publish review fixes: back navigation after create/delete and from deep links, GitHub Actions bumped, X/week never-miss-twice clarified in D-25, D-09 added, clearer backup error.

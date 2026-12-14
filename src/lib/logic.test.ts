@@ -62,12 +62,12 @@ describe('daily build habit', () => {
   it('never miss twice counts misses before an open today', () => {
     const c = cis({ '2026-12-11': 'done' });
     const ps = periods(h, c, MON);
-    expect(missedBefore(h, ps, MON)).toBe(2); // 12th and 13th missed
+    expect(missedBefore(h, ps, MON, c)).toBe(2); // 12th and 13th missed
     const done = cis({ '2026-12-13': 'done' });
-    expect(missedBefore(h, periods(h, done, MON), MON)).toBe(0);
+    expect(missedBefore(h, periods(h, done, MON), MON, done)).toBe(0);
     // Already done today: no warning.
     const doneToday = cis({ '2026-12-14': 'done' });
-    expect(missedBefore(h, periods(h, doneToday, MON), MON)).toBe(0);
+    expect(missedBefore(h, periods(h, doneToday, MON), MON, doneToday)).toBe(0);
   });
 
   it('completion rate ignores pending today', () => {
@@ -112,7 +112,14 @@ describe('X times per week habit', () => {
     const c = cis({ '2026-11-30': 'done', '2026-12-02': 'done', '2026-12-08': 'done' });
     const ps = periods(h, c, MON);
     expect(streaks(h, ps).current).toBe(0);
-    expect(missedBefore(h, ps, MON)).toBe(1);
+    expect(missedBefore(h, ps, MON, c)).toBe(1);
+  });
+
+  it('never-miss-twice clears once done today, even before the weekly target is met', () => {
+    const c = cis({ '2026-11-30': 'done', '2026-12-02': 'done', '2026-12-08': 'done', [MON]: 'done' });
+    const ps = periods(h, c, MON);
+    expect(ps.at(-1)?.result).toBe('pending'); // 1 of 2 this week
+    expect(missedBefore(h, ps, MON, c)).toBe(0);
   });
 
   it('a partial first week is skipped, not failed', () => {
@@ -135,14 +142,14 @@ describe('break habit', () => {
     const c = cis({ '2026-12-13': 'slip' });
     const ps = periods(h, c, MON);
     expect(streaks(h, ps)).toMatchObject({ current: 1, best: 3 });
-    expect(missedBefore(h, ps, MON)).toBe(1);
+    expect(missedBefore(h, ps, MON, c)).toBe(1);
   });
 
   it('slipping today is shown as a fail, no further prompt', () => {
     const c = cis({ [MON]: 'slip' });
     const ps = periods(h, c, MON);
     expect(streaks(h, ps).current).toBe(0);
-    expect(missedBefore(h, ps, MON)).toBe(0);
+    expect(missedBefore(h, ps, MON, c)).toBe(0);
   });
 });
 

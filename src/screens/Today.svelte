@@ -25,7 +25,7 @@
           ci,
           ok: daySuccess(h, ci),
           streak: streaks(h, ps),
-          missed: isToday ? missedBefore(h, ps, app.today) : 0,
+          missed: isToday ? missedBefore(h, ps, app.today, cis) : 0,
           week: h.frequency.type === 'perWeek' ? { done: doneInWeek(h, cis, date), target: h.frequency.times } : null,
           cue: cueText(h, app.habits),
         };

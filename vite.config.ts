@@ -12,7 +12,8 @@ export default defineConfig({
   plugins: [
     svelte(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Ask before switching to a new version (see UpdateBanner), so an open form is never reloaded away.
+      registerType: 'prompt',
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Atomic Habit Tracker',

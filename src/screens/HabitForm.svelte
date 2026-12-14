@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { app, deleteHabit, newHabit, saveHabit, saveIdentity } from '../lib/store.svelte';
   import { LAW_LABELS } from '../lib/text';
   import { WEEKDAY_SHORT } from '../lib/dates';
@@ -10,6 +10,10 @@
 
   const original = untrack(() => (id ? app.habits.find((h) => h.id === id) : undefined));
   const isNew = !original;
+  // An edit link to a habit that no longer exists (e.g. deleted): don't show a blank form.
+  onMount(() => {
+    if (id && !original) go('/habits', { replace: true });
+  });
   let h = $state<Habit>(original ? structuredClone($state.snapshot(original)) : newHabit());
 
   // Frequency is edited through separate fields so switching type keeps the other values.
@@ -59,20 +63,21 @@
     }
 
     await saveHabit(h);
-    if (isNew) go(`/habit/${h.id}`);
+    // Replace the form in history, so going back from the new habit doesn't reopen an empty form.
+    if (isNew) go(`/habit/${h.id}`, { replace: true });
     else back(`/habit/${h.id}`);
   }
 
   async function toggleArchive() {
     h.archived = !h.archived;
     await saveHabit({ ...$state.snapshot(original!), archived: h.archived });
-    go(h.archived ? '/habits' : `/habit/${h.id}`);
+    go(h.archived ? '/habits' : `/habit/${h.id}`, { replace: true });
   }
 
   async function remove() {
     if (!confirm(`Delete “${original?.name}” and all its history? This cannot be undone. (Archiving keeps the history.)`)) return;
     await deleteHabit(h.id);
-    go('/habits');
+    go('/habits', { replace: true });
   }
 </script>
 

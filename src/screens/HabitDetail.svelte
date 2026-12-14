@@ -11,6 +11,10 @@
   let { id }: { id: string } = $props();
 
   const habit = $derived(app.habits.find((h) => h.id === id));
+  // E.g. going back to a habit that was just deleted: leave instead of showing an empty page.
+  $effect(() => {
+    if (!habit) go('/habits', { replace: true });
+  });
   let editingDate = $state<DateStr | null>(null);
 
   const stats = $derived.by(() => {
@@ -21,7 +25,7 @@
       streak: streaks(habit, ps),
       rate: completionRate(habit, ps, app.today),
       votes: votes(habit, cis, app.today),
-      missed: missedBefore(habit, ps, app.today),
+      missed: missedBefore(habit, ps, app.today, cis),
     };
   });
   const identity = $derived(app.identities.find((i) => i.id === habit?.identityId));

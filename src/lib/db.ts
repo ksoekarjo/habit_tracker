@@ -62,8 +62,8 @@ export function parseBackup(text: string): BackupFile {
   }
   const d = data as Partial<BackupFile>;
   if (!d || d.app !== 'habit-tracker') throw new Error('This is not a habit tracker backup file.');
-  if (typeof d.schemaVersion !== 'number' || d.schemaVersion > SCHEMA_VERSION)
-    throw new Error('This backup was made by a newer version of the app.');
+  if (typeof d.schemaVersion !== 'number') throw new Error('This backup file is damaged (no version number).');
+  if (d.schemaVersion > SCHEMA_VERSION) throw new Error('This backup was made by a newer version of the app.');
   for (const key of ['habits', 'identities', 'checkIns', 'scorecard'] as const) {
     if (!Array.isArray(d[key])) throw new Error(`Backup is missing "${key}".`);
   }
